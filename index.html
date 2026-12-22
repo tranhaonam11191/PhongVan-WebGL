@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Phong Vân</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+  html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; overscroll-behavior: none; font-family: system-ui, sans-serif; color: #f3ead8; }
+  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none;
+          -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+  .cover { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: #0b0d10; text-align: center; padding: 24px; }
+  #loading h1 { margin: 0; font-size: clamp(32px, 7vw, 64px); letter-spacing: .08em; }
+  #track { width: min(420px, 70vw); height: 8px; background: #2a2d33; border-radius: 4px; overflow: hidden; }
+  #bar { width: 0; height: 100%; background: #f25238; transition: width .2s; }
+  #status { min-height: 1.4em; opacity: .75; }
+  #rotate { display: none; font-size: 20px; background: rgba(11, 13, 16, .94); }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+</style>
+</head>
+<body>
+<canvas id="game" tabindex="-1"></canvas>
+<div id="loading" class="cover"><h1>PHONG VÂN</h1><div id="track"><div id="bar"></div></div><div id="status">Đang tải...</div></div>
+<div id="rotate" class="cover">Xoay ngang điện thoại để chơi</div>
+<script>
+  var canvas = document.getElementById("game");
+
+  canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  var script = document.createElement("script");
+  script.src = "Build/ef860900671b9ec6e3e992582c6cf0f3.loader.js";
+  script.onerror = function () { document.getElementById("status").textContent = "Không tải được game. Hãy tải lại trang."; };
+  script.onload = function () {
+    createUnityInstance(canvas, {
+      dataUrl: "Build/242245a568273e2b39829877037417f1.data.unityweb",
+      frameworkUrl: "Build/a9c368853a698246f6b7ca1523947515.framework.js.unityweb",
+      codeUrl: "Build/f3d292b03fadf66cbd1f2aea2a3ab6e8.wasm.unityweb",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "PhongVan",
+      productName: "PhongVan",
+      productVersion: "0.1.0",
+      devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+    }, function (p) {
+      document.getElementById("bar").style.width = Math.round(p * 100) + "%";
+    }).then(function (instance) {
+      window.unityInstance = instance;
+      document.getElementById("loading").remove();
+      canvas.focus();
+    }).catch(function (message) {
+      document.getElementById("status").textContent = "Lỗi khởi động: " + message;
+    });
+  };
+  document.body.appendChild(script);
+</script>
+</body>
+</html>
