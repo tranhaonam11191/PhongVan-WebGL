@@ -19,6 +19,10 @@
   #status { min-height: 1.4em; opacity: .75; }
   #rotate { display: none; font-size: 20px; background: rgba(11, 13, 16, .94); }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+  #loading.ready { cursor: pointer; }
+  #loading.ready #track { display: none; }
+  #loading.ready #status { opacity: 1; font-size: clamp(20px, 4vw, 30px); font-weight: 600; letter-spacing: .06em; color: #f25238; animation: pulse 1.4s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .45; } }
   /* bottom centre: free between the joystick and the PUNCH / KICK buttons */
   #fullscreen { display: none; position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: 44px; height: 44px; padding: 10px;
                 border: 0; border-radius: 10px; background: rgba(11, 13, 16, .55); color: #f3ead8; touch-action: manipulation; }
@@ -37,7 +41,9 @@
 <script>
   var canvas = document.getElementById("game");
 
-  // Phones and tablets: full screen in landscape. Browsers only allow it from a touch, so the first tap enters it
+  var tapToPlay = null; // phones and tablets: shows the start screen once the game is loaded
+
+  // Phones and tablets: full screen in landscape. Browsers only allow it from a touch, so the start screen asks for one
   // and the button brings it back after leaving. iPhone Safari may have no full screen for pages: explain the home screen.
   (function () {
     if (!matchMedia("(pointer: coarse)").matches) return;
@@ -58,8 +64,22 @@
     }
     button.addEventListener("click", function () { if (allowed) enter(); else install.hidden = false; });
     install.addEventListener("click", function () { install.hidden = true; });
+
+    var loading = document.getElementById("loading"), rotate = document.getElementById("rotate"), play = null;
+    function tap() { // also while loading, and on the "rotate" cover, which hides the start screen in portrait
+      if (allowed) enter();
+      if (play) { play(); play = null; }
+    }
+    loading.addEventListener("click", tap);
+    rotate.addEventListener("click", tap);
+    tapToPlay = function (start) {
+      if (active()) { start(); return; } // already tapped while loading
+      play = start;
+      loading.classList.add("ready");
+      document.getElementById("status").textContent = "CHẠM ĐỂ CHƠI";
+    };
+
     if (allowed) {
-      document.addEventListener("touchend", enter, { capture: true, once: true });
       document.addEventListener("fullscreenchange", refresh);
       document.addEventListener("webkitfullscreenchange", refresh);
     }
@@ -84,8 +104,11 @@
       document.getElementById("bar").style.width = Math.round(p * 100) + "%";
     }).then(function (instance) {
       window.unityInstance = instance;
-      document.getElementById("loading").remove();
-      canvas.focus();
+      function start() {
+        document.getElementById("loading").remove();
+        canvas.focus();
+      }
+      if (tapToPlay) tapToPlay(start); else start();
     }).catch(function (message) {
       document.getElementById("status").textContent = "Lỗi khởi động: " + message;
     });
