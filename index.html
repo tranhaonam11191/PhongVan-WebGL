@@ -7,6 +7,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
   html, body { margin: 0; height: 100%; background: #0b0d10; overflow: hidden; overscroll-behavior: none; font-family: system-ui, sans-serif; color: #f3ead8; }
   #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; outline: none;
@@ -18,14 +19,52 @@
   #status { min-height: 1.4em; opacity: .75; }
   #rotate { display: none; font-size: 20px; background: rgba(11, 13, 16, .94); }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+  /* bottom centre: free between the joystick and the PUNCH / KICK buttons */
+  #fullscreen { display: none; position: fixed; left: 50%; bottom: calc(8px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: 44px; height: 44px; padding: 10px;
+                border: 0; border-radius: 10px; background: rgba(11, 13, 16, .55); color: #f3ead8; touch-action: manipulation; }
+  #fullscreen.on { display: block; }
+  #fullscreen svg { display: block; width: 100%; height: 100%; }
+  #install { background: rgba(11, 13, 16, .94); font-size: 18px; line-height: 1.5; }
+  #install[hidden] { display: none; }
 </style>
 </head>
 <body>
 <canvas id="game" tabindex="-1"></canvas>
 <div id="loading" class="cover"><h1>PHONG VÂN</h1><div id="track"><div id="bar"></div></div><div id="status">Đang tải...</div></div>
 <div id="rotate" class="cover">Xoay ngang điện thoại để chơi</div>
+<button id="fullscreen" type="button" aria-label="Toàn màn hình"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/></svg></button>
+<div id="install" class="cover" hidden><div>Trình duyệt này không cho game mở toàn màn hình.<br>Nhấn <b>Chia sẻ</b> &rarr; <b>Thêm vào Màn hình chính</b>, rồi mở game từ biểu tượng Phong Vân.</div><div>Chạm để đóng</div></div>
 <script>
   var canvas = document.getElementById("game");
+
+  // Phones and tablets: full screen in landscape. Browsers only allow it from a touch, so the first tap enters it
+  // and the button brings it back after leaving. iPhone Safari may have no full screen for pages: explain the home screen.
+  (function () {
+    if (!matchMedia("(pointer: coarse)").matches) return;
+    if (navigator.standalone || matchMedia("(display-mode: standalone)").matches) return; // opened from the home screen
+    var root = document.documentElement, button = document.getElementById("fullscreen"), install = document.getElementById("install");
+    var request = root.requestFullscreen || root.webkitRequestFullscreen;
+    var allowed = !!request && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+
+    function active() { return document.fullscreenElement || document.webkitFullscreenElement; }
+    function refresh() { button.classList.toggle("on", !active()); }
+    function enter() {
+      if (active()) return;
+      try {
+        Promise.resolve(request.call(root, { navigationUI: "hide" })).then(function () {
+          if (screen.orientation && screen.orientation.lock) return screen.orientation.lock("landscape"); // Android only
+        }).catch(function () {});
+      } catch (e) {}
+    }
+    button.addEventListener("click", function () { if (allowed) enter(); else install.hidden = false; });
+    install.addEventListener("click", function () { install.hidden = true; });
+    if (allowed) {
+      document.addEventListener("touchend", enter, { capture: true, once: true });
+      document.addEventListener("fullscreenchange", refresh);
+      document.addEventListener("webkitfullscreenchange", refresh);
+    }
+    refresh();
+  })();
 
   canvas.addEventListener("contextmenu", function (e) { e.preventDefault(); });
   var script = document.createElement("script");
